@@ -3,7 +3,7 @@
     Plugin Name: ACOS - Custom Admin Color Scheme
     Plugin URI: https://github.com/cusmin/acos
     Description: Adds a custom color scheme to the user profile section below the default admin color schemes.
-    Version: 1.2.2
+    Version: 1.2.3
     Author: Cusmin
     Author URI: https://cusmin.com
     License: GPLv2 or later
@@ -16,7 +16,7 @@ class ACOS_Plugin
     private static $version_meta_key = 'acos_version';
     private static $nonce_action = 'acos_nonce';
 
-    private static $version = '1.2.2';
+    private static $version = '1.2.3';
 
     public function __construct()
     {
@@ -209,26 +209,30 @@ class ACOS_Plugin
 
     public function save_color_scheme($user_id)
     {
-        if (isset($_POST['acos_color_1'])) {
-            $color_scheme = array();
-            for ($i = 1; $i <= 7; $i++) {
-                $color_scheme[] = sanitize_text_field($_POST['acos_color_' . $i]);
-            }
-            $color_scheme = json_encode($color_scheme);
+        if (!$user_id || !current_user_can('edit_user', $user_id)) {
+            return;
         }
 
-        if ($user_id) {
-
-            // Increment the version number
-            $css_version = (int) get_user_meta($user_id, self::$version_meta_key, true);
-            update_user_meta($user_id, self::$version_meta_key, $css_version + 1);
-
-            if (isset($_POST['enable_acos']) && $_POST['enable_acos'] == 'true') {
-                update_user_meta($user_id, self::$colors_meta_key, $color_scheme);
-            } else {
-                delete_user_meta($user_id, self::$colors_meta_key);
+        $colors = array();
+        $defaults = self::get_default_colors();
+        $saved = json_decode(get_user_meta($user_id, self::$colors_meta_key, true), true);
+        $saved = is_array($saved) ? $saved : array();
+        for ($i = 1; $i <= 7; $i++) {
+            $key = 'acos_color_' . $i;
+            if (!isset($_POST[$key]) || !is_string($_POST[$key])) {
+                return;
             }
+            $previous = isset($saved[$i - 1]) && is_string($saved[$i - 1]) ? sanitize_hex_color($saved[$i - 1]) : '';
+            $colors[] = sanitize_hex_color(wp_unslash($_POST[$key])) ?: ($previous ?: $defaults[$i - 1]);
         }
+
+        if (isset($_POST['enable_acos']) && $_POST['enable_acos'] === 'true') {
+            update_user_meta($user_id, self::$colors_meta_key, wp_json_encode($colors));
+        } else {
+            delete_user_meta($user_id, self::$colors_meta_key);
+        }
+        $css_version = (int) get_user_meta($user_id, self::$version_meta_key, true);
+        update_user_meta($user_id, self::$version_meta_key, $css_version + 1);
     }
 
     public static function get_custom_colors()
