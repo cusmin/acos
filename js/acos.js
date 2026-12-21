@@ -1,51 +1,60 @@
 (function($) {
-    $(document).ready(function() {
-
+    $(function() {
         var templateCss = '';
-        var customColorRow = $('#acos-row');
-        var adminColorRow = $('tr.user-admin-color-wrap');
-        customColorRow.insertAfter(adminColorRow);
-
         var checkbox = $('#enable_acos');
-        var isCustomSchemeEnabled = checkbox.prop('checked');
+        var pickers = $('.acos-picker');
+        var savedStyle = $('#acos-dynamic-css');
+
+        $('#acos-row').insertAfter('tr.user-admin-color-wrap');
 
         function applyColorSchemePreview() {
-            var colors = [];
-            $('.acos-picker').each(function() {
-                colors.push($(this).wpColorPicker('color'));
-            });
-
-            if (templateCss) {
-                var css = templateCss;
-
-                for (var i = 0; i < colors.length; i++) {
-                    css = css.replace(new RegExp('\\$' + (i + 1), 'g'), colors[i]);
+            if (!checkbox.prop('checked') || !templateCss) {
+                return;
+            }
+            var css = templateCss;
+            pickers.each(function(index) {
+                var color = $(this).wpColorPicker('color');
+                if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color || '')) {
+                    color = $(this).data('default-color');
                 }
+                css = css.replace(new RegExp('\\$' + (index + 1), 'g'), color);
+            });
+            $('#custom-color-scheme-preview').remove();
+            $('<style id="custom-color-scheme-preview"></style>').text(css).appendTo('body');
+        }
 
+        pickers.each(function() {
+            var input = $(this);
+            input.data('default-color', input.val());
+            input.wpColorPicker({
+                change: function() { window.setTimeout(applyColorSchemePreview, 0); },
+                clear: function() { window.setTimeout(applyColorSchemePreview, 0); }
+            });
+            input.closest('.wp-picker-container').find('.wp-color-result').attr('aria-label', input.data('acos-label'));
+        });
+
+        $.ajax({
+            url: acos_data.acos_css_template_url,
+            cache: false,
+            success: function(data) {
+                templateCss = data;
+                applyColorSchemePreview();
+            }
+        });
+
+        function toggleScheme() {
+            var enabled = checkbox.prop('checked');
+            $('body').toggleClass('acos-enabled', enabled);
+            if (savedStyle.length) {
+                savedStyle.prop('disabled', !enabled);
+            }
+            if (enabled) {
+                applyColorSchemePreview();
+            } else {
                 $('#custom-color-scheme-preview').remove();
-                $('body').append('<style id="custom-color-scheme-preview">' + css + '</style>');
             }
         }
-
-        function fetchTemplateCss() {
-            $.get(acos_data.acos_css_template_url, function(data) {
-                templateCss = data;
-                if($('#enable_acos:checked').length){
-                    applyColorSchemePreview();
-                }
-            });
-        }
-
-        $(".acos-picker").wpColorPicker({
-            change: applyColorSchemePreview,
-        });
-
-        fetchTemplateCss();
-
-        $("body").toggleClass('acos-enabled', isCustomSchemeEnabled);
-
-        checkbox.on('change', function() {
-            $("body").toggleClass('acos-enabled', this.checked);
-        });
+        checkbox.on('change', toggleScheme);
+        toggleScheme();
     });
 })(jQuery);

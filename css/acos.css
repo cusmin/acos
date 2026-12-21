@@ -16,3 +16,19 @@ body:not(.acos-enabled) #acos-row .wp-picker-container,
 body:not(.acos-enabled) #acos-row .button{
     display: none;
 }
+.acos-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin-top: 12px;
+}
+.acos-color-field {
+    min-width: 160px;
+}
+.acos-color-field > label {
+    display: block;
+    margin-bottom: 4px;
+}
+body:not(.acos-enabled) #acos-row .acos-colors {
+    display: none;
+}

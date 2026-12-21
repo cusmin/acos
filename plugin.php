@@ -53,36 +53,46 @@ class ACOS_Plugin
 
     public function print_css(){
 
+        $is_template = isset($_GET['template']) && $_GET['template'] === 'true';
         $colors = self::get_custom_colors();
-
-        if (empty($colors)) {
+        if (!$is_template && empty($colors)) {
             exit;
         }
 
-        if (isset($_GET['template']) && $_GET['template'] === 'true') {
-            $colors = array('$1', '$2', '$3', '$4', '$5', '$6', '$7');
-        }
-
-        $color_replacements = [];
-        $counter = 0;
-        $default_colors = self::get_default_colors();
-
-        foreach ((array)$default_colors as $dc) {
-            $color_replacements[$dc] = $colors[$counter];
-            $counter++;
+        $defaults = self::get_default_colors();
+        $colors = is_array($colors) ? $colors : array();
+        foreach ($defaults as $index => $default) {
+            if ($is_template) {
+                $colors[$index] = '$' . ($index + 1);
+            } else {
+                $value = isset($colors[$index]) && is_string($colors[$index]) ? $colors[$index] : '';
+                $colors[$index] = sanitize_hex_color($value) ?: $default;
+            }
         }
 
         $input_css = ABSPATH . 'wp-admin/css/colors/blue/colors.min.css';
         $css = file_get_contents($input_css);
-
-        foreach ($color_replacements as $search => $replace) {
-            $css = str_replace($search, $replace, $css);
+        if ($css === false) {
+            return;
         }
+
+        $replacements = array_combine($defaults, $colors);
+        // WordPress 7.2 changed the blue scheme's base, highlight and submenu colors.
+        if (strpos($css, '#245278') !== false && strpos($css, '#437aa8') !== false) {
+            $replacements['#245278'] = $colors[0];
+            $replacements['#437aa8'] = $colors[2];
+            $replacements['rgb(10.8868778281%,24.7978883861%,36.2895927602%)'] = $colors[6];
+        }
+        $css = strtr($css, $replacements);
+        // Keep primary-button states consistent across WP versions.
+        $css .= '.wp-core-ui .button-primary{background-color:' . $colors[3] . ';border-color:' . $colors[3] . ';}';
+        $css .= '.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus,.wp-core-ui .button-primary:active{background-color:' . $colors[4] . ';border-color:' . $colors[4] . ';}';
 
         header('Content-Type: text/css; charset=utf-8');
         header('Cache-Control: public, max-age=31536000'); // 1 year cache
 
-        echo wp_kses_post($css);
+        // The source is WordPress core CSS and all substituted colors are validated hex values.
+        echo $css;
 
     }
 
@@ -121,7 +131,7 @@ class ACOS_Plugin
         if (!empty($userId)) {
             $version = get_user_meta($userId, self::$version_meta_key, true);
             if (!empty($version)) {
-                wp_enqueue_style('acos-dynamic', $this->get_acos_css_url(), array(), $userId . '-' . $version);
+                wp_enqueue_style('acos-dynamic', $this->get_acos_css_url(), array(), self::$version . '-' . $userId . '-' . $version);
             }
         }
     }
@@ -131,10 +141,10 @@ class ACOS_Plugin
         if ('profile.php' !== $hook && 'user-edit.php' !== $hook) return;
 
         wp_enqueue_style('wp-color-picker');
-        wp_enqueue_style('acos', plugin_dir_url(__FILE__) . 'css/acos.css', array(), self::$version);
+        wp_enqueue_style('acos', plugin_dir_url(__FILE__) . 'css/acos.css', array(), self::$version . '-2');
 
         wp_enqueue_script('wp-color-picker');
-        wp_enqueue_script('acos', plugin_dir_url(__FILE__) . 'js/acos.js', array('jquery', 'wp-color-picker'), self::$version, true);
+        wp_enqueue_script('acos', plugin_dir_url(__FILE__) . 'js/acos.js', array('jquery', 'wp-color-picker'), self::$version . '-2', true);
 
         wp_localize_script('acos', 'acos_data', array(
             'security' => wp_create_nonce(self::$nonce_action),
@@ -149,8 +159,17 @@ class ACOS_Plugin
 
         $colors = json_decode($color_scheme, true);
         if (!is_array($colors)) {
-            $colors = ['', '', '', '', '', '', ''];
+            $colors = self::get_default_colors();
         }
+        $color_labels = array(
+            __('Menu and toolbar background', 'acos'),
+            __('Menu icons', 'acos'),
+            __('Menu hover and active', 'acos'),
+            __('Notifications and buttons', 'acos'),
+            __('Button hover and active', 'acos'),
+            __('Submenu text', 'acos'),
+            __('Submenu background', 'acos'),
+        );
 
         ?>
         <table class="form-table" style="display:none;">
@@ -167,16 +186,20 @@ class ACOS_Plugin
                                 value="true">
                         Enable
                     </label>&nbsp;
+                    <div class="acos-colors">
                     <?php for ($i = 1; $i <= 7; $i++) : ?>
-                        <?php if (!isset($colors[$i - 1])) {
-                            continue;
-                        } ?>
-                        <input type="text"
-                               class="acos-picker"
-                               id="acos_color_<?php echo esc_attr($i); ?>"
-                               name="acos_color_<?php echo esc_attr($i); ?>"
-                               value="<?php echo esc_attr($colors[$i - 1]); ?>"/>
+                        <?php $color = isset($colors[$i - 1]) && is_string($colors[$i - 1]) ? sanitize_hex_color($colors[$i - 1]) : ''; ?>
+                        <div class="acos-color-field">
+                            <label for="acos_color_<?php echo esc_attr($i); ?>"><?php echo esc_html($color_labels[$i - 1]); ?></label>
+                            <input type="text"
+                                   class="acos-picker"
+                                   id="acos_color_<?php echo esc_attr($i); ?>"
+                                   name="acos_color_<?php echo esc_attr($i); ?>"
+                                   data-acos-label="<?php echo esc_attr($color_labels[$i - 1]); ?>"
+                                   value="<?php echo esc_attr($color ?: self::get_default_colors()[$i - 1]); ?>"/>
+                        </div>
                     <?php endfor; ?>
+                    </div>
                 </td>
             </tr>
         </table>
