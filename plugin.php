@@ -3,7 +3,7 @@
     Plugin Name: ACOS - Custom Admin Color Scheme
     Plugin URI: https://github.com/cusmin/acos
     Description: Adds a custom color scheme to the user profile section below the default admin color schemes.
-    Version: 1.2.1
+    Version: 1.2.2
     Author: Cusmin
     Author URI: https://cusmin.com/
     License: GPLv2 or later
@@ -16,7 +16,7 @@ class ACOS_Plugin
     private static $version_meta_key = 'acos_version';
     private static $nonce_action = 'acos_nonce';
 
-    private static $version = '1.2.1';
+    private static $version = '1.2.2';
 
     public function __construct()
     {

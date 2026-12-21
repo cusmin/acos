@@ -3,7 +3,7 @@ Contributors: plugna, cusmin
 Tags: admin, color, scheme, custom
 Requires at least: 6.1
 Tested up to: 7.2
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl.txt
@@ -59,6 +59,9 @@ We would like to thank the WordPress community and its contributors for their in
 
 == Change Log ==
 
+= 1.2.2 =
+* Compatibility fixes for WordPress 7.2
+
 = 1.2.1 =
 * Maintenance release
 
@@ -73,6 +76,9 @@ We would like to thank the WordPress community and its contributors for their in
 * Initial version
 
 == Upgrade Notice ==
+
+= 1.2.2 =
+* Compatibility fixes for WordPress 7.2
 
 = 1.2.1 =
 * Maintenance release
