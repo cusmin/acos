@@ -61,6 +61,7 @@ We would like to thank the WordPress community and its contributors for their in
 
 = 1.2.3 =
 * Validate color settings and preserve them on incomplete profile updates.
+* Improve the responsive color picker layout and prevent it from shifting other settings.
 
 = 1.2.2 =
 * Compatibility fixes for WordPress 7.2

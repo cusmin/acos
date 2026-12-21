@@ -33,6 +33,37 @@
             input.closest('.wp-picker-container').find('.wp-color-result').attr('aria-label', input.data('acos-label'));
         });
 
+        // Keep the open picker above the grid and within the viewport.
+        function positionOpenPicker() {
+            $('.acos-color-field').each(function() {
+                var field = $(this);
+                var button = field.find('.wp-color-result');
+                var open = button.attr('aria-expanded') === 'true';
+                field.toggleClass('is-open', open);
+                if (open) {
+                    var overflow = button[0].getBoundingClientRect().left + 257 + 8 - document.documentElement.clientWidth;
+                    field[0].style.setProperty('--acos-picker-shift', Math.min(0, -overflow) + 'px');
+                }
+            });
+        }
+        $('.acos-color-field .wp-color-result').on('click', function() {
+            var clicked = this;
+            pickers.each(function() {
+                var input = $(this);
+                var button = input.closest('.wp-picker-container').find('.wp-color-result');
+                if (button[0] !== clicked && button.attr('aria-expanded') === 'true') {
+                    input.wpColorPicker('close');
+                }
+            });
+            positionOpenPicker();
+        });
+        $(document).on('click', function() {
+            window.setTimeout(function() {
+                positionOpenPicker();
+            }, 0);
+        });
+        $(window).on('resize', positionOpenPicker);
+
         $.ajax({
             url: acos_data.acos_css_template_url,
             cache: false,
