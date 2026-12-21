@@ -5,7 +5,7 @@
     Description: Adds a custom color scheme to the user profile section below the default admin color schemes.
     Version: 1.2.2
     Author: Cusmin
-    Author URI: https://cusmin.com/
+    Author URI: https://cusmin.com
     License: GPLv2 or later
     Text Domain: acos
 */
